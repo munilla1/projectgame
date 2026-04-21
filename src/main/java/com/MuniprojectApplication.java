@@ -26,4 +26,5 @@ public class MuniprojectApplication {
             System.out.println(">>> RESOLVED server.port=" + env.getProperty("server.port"));
         };
     }
+
 }

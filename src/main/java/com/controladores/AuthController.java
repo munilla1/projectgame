@@ -2,7 +2,9 @@ package com.controladores;
 
 import com.DTOs.RegistroDTO;
 import com.DTOs.EliminarDTO;
+import com.DTOs.ModificarDTO;
 import com.model.Usuario;
+import com.repository.ProductoRepository;
 import com.service.CustomUserDetails;
 import com.service.UsuarioService;
 import jakarta.servlet.http.HttpSession;
@@ -26,10 +28,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AuthController {
 
     private final UsuarioService usuarioService;
+    private final ProductoRepository productoRepository;
 
     @Autowired
-    public AuthController(UsuarioService usuarioService) {
+    public AuthController(UsuarioService usuarioService, ProductoRepository productoRepository) {
         this.usuarioService = usuarioService;
+        this.productoRepository = productoRepository;
     }
 
     @GetMapping("/")
@@ -70,29 +74,22 @@ public class AuthController {
     public String verInfografias(HttpSession session, Model model) {
     	Object usuarioNombre = session.getAttribute("usuarioNombre");
         model.addAttribute("usuarioNombre", usuarioNombre);
+        model.addAttribute("productos", productoRepository.findAll());
+
         return "infografias";
-    }
-    
-    @GetMapping("/perfil")
-    public String verPerfil(HttpSession session, Model model) {
-    	Object usuarioNombre = session.getAttribute("usuarioNombre");
-        model.addAttribute("usuarioNombre", usuarioNombre);
-        model.addAttribute("registroDTO", new RegistroDTO());
-        model.addAttribute("eliminarDTO", new EliminarDTO());
-        return "perfil";
     }
 
     @PostMapping("/guardar")
-    public String registerUser(@ModelAttribute RegistroDTO registroDTO, Model model) {
+    public String registerUser(@ModelAttribute RegistroDTO registroDTO, RedirectAttributes redirectAttributes, Model model) {
         try {
             usuarioService.registrar(registroDTO);
-            model.addAttribute("mensajeRegistro", "Usuario registrado exitosamente.");
+            redirectAttributes.addFlashAttribute("mensajeRegistro", "Usuario registrado exitosamente.");
             model.addAttribute("registroDTO", new RegistroDTO()); // Limpiar formulario
-            return "registro-login";
+            return "redirect:/registro-login";
         } catch (RuntimeException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("registroDTO", registroDTO);
-            return "registro-login";
+            return "registro";
         }
     }
     
@@ -110,27 +107,30 @@ public class AuthController {
 		  return "redirect:/pagPrincipalJuego"; 
 	  }
 	 
+	
+	  @PostMapping("/modificar")
+	  public String modificar(@ModelAttribute ModificarDTO modificarDTO,
+	                          @AuthenticationPrincipal CustomUserDetails userDetails,
+	                          RedirectAttributes redirectAttributes,
+	                          HttpSession session) {
+	
+	      try {
+	          usuarioService.modificar(userDetails.getUsername(), modificarDTO);
+	
+	          session.invalidate();
+	
+	          redirectAttributes.addFlashAttribute("mensaje",
+	              "Perfil actualizado correctamente. Por seguridad, inicia sesión de nuevo.");
+	
+	          return "redirect:/registro-login";
+	
+	      } catch (RuntimeException e) {
+	
+	          redirectAttributes.addFlashAttribute("errorModificar", e.getMessage());
+	          return "redirect:/perfil";
+	      }
+	  }
 
-    @PostMapping("/modificar")
-    public String modificar(@ModelAttribute RegistroDTO registroDTO,
-                            @AuthenticationPrincipal CustomUserDetails userDetails,
-                            RedirectAttributes redirectAttributes,
-                            HttpSession session) {
-        try {
-            usuarioService.modificar(userDetails.getUsername(), registroDTO);
-            
-            session.invalidate();
-
-            redirectAttributes.addFlashAttribute("mensaje",
-                    "Perfil actualizado correctamente. Por seguridad, inicia sesión de nuevo.");
-
-            return "redirect:/registro-login";
-
-        } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
-            return "redirect:/perfil";
-        }
-    }
     
     @PostMapping("/eliminar")
     public String eliminar(@ModelAttribute EliminarDTO eliminarDTO,
@@ -149,9 +149,80 @@ public class AuthController {
             return "redirect:/registro-login";
 
         } catch (RuntimeException e) {
-            redirectAttributes.addFlashAttribute("error", e.getMessage());
+            redirectAttributes.addFlashAttribute("errorEliminar", e.getMessage());
             return "redirect:/perfil";
         }
+    }
+    
+    @GetMapping("/reset-password")
+    public String mostrarFormularioReset(@RequestParam("token") String tokenRaw, Model model) {
+
+        // Si accidentalmente llega "/reset-password?token=xxxx"
+        String token = tokenRaw;
+
+        if (tokenRaw.contains("token=")) {
+            token = tokenRaw.substring(tokenRaw.indexOf("token=") + 6);
+        }
+
+        System.out.println("TOKEN LIMPIO EN GET: " + token);
+
+        model.addAttribute("token", token);
+        return "reset-password";
+    }
+    
+    @PostMapping("/reset-password")
+    public String procesarReset(@RequestParam("token") String token,
+                                @RequestParam("password") String password,
+                                @RequestParam("password2") String password2,
+                                RedirectAttributes redirectAttributes) {
+
+    	System.out.println(">>> SE EJECUTÓ POST /reset-password");
+        System.out.println(">>> TOKEN RECIBIDO: [" + token + "]");
+        
+        if (token.contains("token=")) {
+            token = token.substring(token.indexOf("token=") + 6);
+        }
+        try {
+            if (!password.equals(password2)) {
+                redirectAttributes.addFlashAttribute("errorReset", "Las contraseñas no coinciden.");
+                return "redirect:/reset-password?token=" + token;
+            }
+
+            usuarioService.restablecerContrasena(token, password);
+
+            redirectAttributes.addFlashAttribute("mensajeExito",
+                    "Tu contraseña ha sido actualizada correctamente.");
+            return "redirect:/registro-login";
+
+        } catch (RuntimeException e) {
+        	e.printStackTrace();
+            redirectAttributes.addFlashAttribute("errorReset", e.getMessage());
+            return "redirect:/reset-password?token=" + token;
+        }
+    }
+    
+    @GetMapping("/forgot-password")
+    public String mostrarFormularioForgotPassword() {
+        return "forgot-password"; // tu página HTML con el form
+    }
+    
+    @PostMapping("/forgot-password")
+    public String forgotPassword(@RequestParam("correo") String correo,
+                                 RedirectAttributes redirectAttributes) {
+    	System.out.println(">>> ENTRO EN forgot-password con correo: " + correo);
+        try {
+            usuarioService.enviarCorreoRecuperacion(correo);
+            redirectAttributes.addFlashAttribute("mensajeCorreo",
+                    "Se ha enviado un enlace de recuperación a tu correo.");
+        } catch (RuntimeException e) {
+            redirectAttributes.addFlashAttribute("errorCorreo", e.getMessage());
+        }
+        return "redirect:/registro-login";
+    }
+    
+    @GetMapping("/admin/subir-producto")
+    public String subirProducto() {
+        return "admin/subir-producto";
     }
 
 }

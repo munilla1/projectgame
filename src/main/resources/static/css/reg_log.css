@@ -13,8 +13,8 @@
 *::after { box-sizing: border-box; }
 
 html, body {
-    min-height: 100%;
-    height: auto;
+    overflow-y: auto;
+    min-height: 100vh;
 }
 
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, "Helvetica Neue", sans-serif; }
@@ -52,14 +52,28 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
   grid-template-columns: 1fr;        /* por defecto móvil, 1 col */
   align-items: stretch;
   column-gap: 60px;
+  margin-bottom: 90px;
+  margin-top: -10px;
 }
 
+.formularios-forgot{
+  width: min(450px, 62%);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 1fr;        /* por defecto móvil, 1 col */
+  align-items: stretch;
+  column-gap: 60px;
+  margin-bottom: 90px;
+  margin-top: 20px;
+}
+	
 .formularioReg{
 	margin-top: 40px;
 }
 
 @media (min-width: 768px){
   .formularios,
+  .formularios-forgot,
   .formularioReg{
     grid-template-columns: 1fr; /* 2 columnas para los formularios */
     grid-template-rows: auto auto;  /* dos filas: arriba forms, abajo imagen */
@@ -89,7 +103,7 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
   border-bottom: 1px solid #000;
 }
 .form h5{
-	margin-top: 18px;
+	margin-top: 8px;
 }
 .form label,
 .formReg label{
@@ -118,12 +132,11 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
 .botonRegistrarse{
   display:block;
   width: 100%;
-  margin-top: 40px;
+  margin-top: 50px;
   padding: 10px 20px;
   border: 0;
   border-radius: 10px;
   background: var(--primary);
-  border: 1px solid #000; 
   color: #fff;
   font-weight: 600;
   cursor: pointer;
@@ -137,13 +150,26 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
 .botonInicio{
   display:block;
   width: 100%;
-  margin-top: 50px;
+  margin-top: 20px;
+  margin-bottom: 10px;
   padding: 10px 14px;
   border: 0;
   border-radius: 10px;
   background: var(--primary);
   color: #fff;
   font-weight: 600;
+  cursor: pointer;
+  transition: transform .08s ease, filter .2s ease;
+}
+.recuperacion{
+  width: 70%;
+  margin-top: 20px;
+  padding: 5px 8px;
+  font-weight: 600;
+  border: 0;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
   cursor: pointer;
   transition: transform .08s ease, filter .2s ease;
 }
@@ -166,9 +192,10 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
 
 /* ========= Mensaje de confirmación flotante ========= */
 .contenedor-mensaje{
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
+  display: flex;            /* Los coloca en la misma fila */
+  align-items: center;
+  gap: 8px;                 /* Espacio entre la palomita y el texto */
+  margin: 8px 0;
   z-index: 1000;
 }
 .cont{
@@ -179,9 +206,9 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
 .telefono{ width: 20px; height: 20px; }
 
 /* ========= Botón "Entrar" centrado ========= */
-.container-botonJugar{ display:flex; justify-content:center; margin: 10px 0 28px; }
+.container-botonJugar{ display:flex; justify-content:center; margin: 10px 0 90px; }
 .botonJugar{
-  display:inline-block;
+  display:inlirgb(159, 244, 102)k;
   padding: 12px 22px;
   background: #2db36c;
   color:#fff; text-decoration:none; border-radius: 12px; font-weight:700;
@@ -200,6 +227,7 @@ body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Aria
 
 @media (max-width: 600px) {
     .formularios,
+    .formularios-forgot,
     .formularioReg {
         width: 90% !important;  /* más ancha */
         max-width: 400px;       /* tamaño máximo cómodo */

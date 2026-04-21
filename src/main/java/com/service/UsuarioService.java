@@ -1,6 +1,10 @@
 package com.service;
 
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,9 +12,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import com.DTOs.RegistroDTO;
 import com.DTOs.EliminarDTO;
+import com.DTOs.ModificarDTO;
 import com.model.ERole;
+import com.model.PasswordResetToken;
 import com.model.Role;
 import com.model.Usuario;
+import com.repository.PasswordResetTokenRepository;
 import com.repository.RoleRepository;
 import com.repository.UsuarioRepository;
 
@@ -20,6 +27,15 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
+    
+    @Value("${app.url.base}")
+    private String baseUrl;
+    
+    @Autowired
+    private PasswordResetTokenRepository tokenRepository;
+    
+    @Autowired
+    private EmailService emailService;
 
     @Autowired
     public UsuarioService(UsuarioRepository usuarioRepository,
@@ -58,17 +74,45 @@ public class UsuarioService {
       return usuarioRepository.save(u); 
     }
     
-    public void modificar(String usernameActual, RegistroDTO dto) {
+    @Transactional
+    public void modificar(String usernameActual, ModificarDTO dto) {
 
         Usuario usuario = usuarioRepository.findByUsername(usernameActual)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado."));
 
+        // Validar username si lo cambia
+        if (!usuario.getUsername().equals(dto.getUsername()) &&
+            usuarioRepository.existsByUsername(dto.getUsername())) {
+            throw new RuntimeException("El nombre de usuario ya existe.");
+        }
+
+        // Validar correo si lo cambia
+        if (!usuario.getCorreo().equals(dto.getCorreo()) &&
+            usuarioRepository.existsByCorreo(dto.getCorreo())) {
+            throw new RuntimeException("El correo ya está registrado.");
+        }
+
+        // Validar contraseña actual
+        if (!passwordEncoder.matches(dto.getPasswordActual(), usuario.getPassword())) {
+            throw new RuntimeException("La contraseña actual es incorrecta.");
+        }
+
+        // Validar coincidencia de nueva contraseña
+        if (!dto.getPasswordNueva().equals(dto.getPasswordNueva2())) {
+            throw new RuntimeException("Las nuevas contraseñas no coinciden.");
+        }
+
+        // Validar fortaleza de la nueva contraseña
+        if (!isPasswordStrong(dto.getPasswordNueva())) {
+            throw new RuntimeException("La nueva contraseña no cumple los requisitos.");
+        }
+
+        // Aplicar cambios
         usuario.setUsername(dto.getUsername());
         usuario.setCorreo(dto.getCorreo());
-        usuario.setPassword(passwordEncoder.encode(dto.getPassword()));
-
-        usuarioRepository.save(usuario);
+        usuario.setPassword(passwordEncoder.encode(dto.getPasswordNueva()));
     }
+
     
     public void eliminarUsuario(EliminarDTO dto, String usernameAutenticado) {
 
@@ -96,4 +140,71 @@ public class UsuarioService {
     private boolean isPasswordStrong(String password) {
         return password.matches("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$");
     }
+    
+    public void enviarCorreoRecuperacion(String correo) {
+
+        System.out.println("baseUrl = " + baseUrl);
+
+        Usuario usuario = usuarioRepository.findByCorreo(correo)
+                .orElseThrow(() -> new RuntimeException("No existe una cuenta con ese correo"));
+
+        String token = UUID.randomUUID().toString();
+
+        PasswordResetToken resetToken = PasswordResetToken.builder()
+                .token(token)
+                .usuario(usuario)
+                .expiresAt(LocalDateTime.now().plusMinutes(30))
+                .build();
+
+        tokenRepository.save(resetToken);
+
+        String enlace = baseUrl + "/reset-password?token=" + token;
+
+        // contenido del email en HTML
+        String html = """
+            <p>Hola,</p>
+            <p>Haz clic en el siguiente enlace para restablecer tu contraseña:</p>
+            <p><a href="%s">Restablecer contraseña</a></p>
+            <p>Si no solicitaste este cambio, ignora este mensaje.</p>
+        """.formatted(enlace);
+
+        try {
+            emailService.enviarCorreo(
+                    usuario.getCorreo(),
+                    "Recuperación de contraseña",
+                    html
+            );
+            System.out.println(">>> CORREO ENVIADO (BREVO API)");
+
+        } catch (Exception e) {
+            System.out.println(">>> ERROR AL ENVIAR CORREO (BREVO API)");
+            e.printStackTrace();
+        }
+    }
+    
+    @Transactional
+    public void restablecerContrasena(String token, String nuevaPassword) {
+
+        PasswordResetToken resetToken = tokenRepository.findByToken(token)
+                .orElseThrow(() -> new RuntimeException("Token inválido"));
+
+        if (resetToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new RuntimeException("Token expirado");
+        }
+
+        // ✔ Validar fortaleza de la nueva contraseña
+        if (!isPasswordStrong(nuevaPassword)) {
+            throw new RuntimeException(
+                    "La contraseña debe tener al menos 8 caracteres, una mayúscula, " +
+                    "una minúscula, un número y un carácter especial."
+            );
+        }
+
+        Usuario usuario = resetToken.getUsuario();
+        usuario.setPassword(passwordEncoder.encode(nuevaPassword));
+
+        usuarioRepository.save(usuario);
+        tokenRepository.delete(resetToken);
+    }
+
 }
