@@ -8,11 +8,8 @@ import org.springframework.security.config.annotation.authentication.builders.Au
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.session.FindByIndexNameSessionRepository;
-import org.springframework.session.security.SpringSessionBackedSessionRegistry;
 
 import com.service.UserDetailsServiceImpl;
 
@@ -25,36 +22,46 @@ public class SecurityConfig {
 	@Autowired
     private PasswordEncoder passwordEncoder;
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/forgot-password", "/reset-password", "/registro-login", "/registro", "/guardar", "/css/**", "/js/**", "/imagenes/**", "/error").permitAll()
-                        .requestMatchers("/perfil/**", "/checkout/**", "/pdfs/**").authenticated()
-                        .requestMatchers("/admin/**", "/admin/productos/**").hasRole("ADMIN")
-                        .anyRequest().authenticated()
-                )
-                .formLogin(login -> login
-                        .loginPage("/registro-login")
-                        .loginProcessingUrl("/login")
-                        .successForwardUrl("/login-success")
-                        .failureUrl("/registro-login?error=true")
-                        .permitAll()
-                )
-                .logout(logout -> logout
-                        .logoutUrl("/logout")
-                        .logoutSuccessUrl("/")
-                        .permitAll()
-                )
-                .sessionManagement(session -> session
-                		.sessionFixation().migrateSession()
-                        .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
-                        .maximumSessions(1)
-                        .maxSessionsPreventsLogin(false)
-                        .expiredUrl("/registro-login")
-                )
-                .build();
-    }
+	@Bean
+	public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+	    return http
+
+	        // 👇 AÑADE ESTO
+	        .csrf(csrf -> csrf
+	            .ignoringRequestMatchers("/stripe/webhook")
+	        )
+
+	        .authorizeHttpRequests(auth -> auth
+	            .requestMatchers("/", "/forgot-password", "/reset-password", "/registro-login", "/registro", "/guardar", "/css/**", "/js/**", "/imagenes/**", "/error").permitAll()
+	            .requestMatchers("/perfil/**", "/checkout/**", "/pdfs/**").authenticated()
+	            .requestMatchers("/admin/**", "/admin/productos/**").hasRole("ADMIN")
+
+	            // 👇 OPCIONAL PERO RECOMENDADO
+	            .requestMatchers("/stripe/webhook").permitAll()
+
+	            .anyRequest().authenticated()
+	        )
+	        .formLogin(login -> login
+	            .loginPage("/registro-login")
+	            .loginProcessingUrl("/login")
+	            .successForwardUrl("/login-success")
+	            .failureUrl("/registro-login?error=true")
+	            .permitAll()
+	        )
+	        .logout(logout -> logout
+	            .logoutUrl("/logout")
+	            .logoutSuccessUrl("/")
+	            .permitAll()
+	        )
+	        .sessionManagement(session -> session
+	            .sessionFixation().migrateSession()
+	            .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+	            .maximumSessions(1)
+	            .maxSessionsPreventsLogin(false)
+	            .expiredUrl("/registro-login")
+	        )
+	        .build();
+	}
 
     @Bean
     public AuthenticationManager authManager(HttpSecurity http) throws Exception {
@@ -63,11 +70,6 @@ public class SecurityConfig {
                 .passwordEncoder(passwordEncoder)
                 .and()
                 .build();
-    }
-    
-    @Bean
-    public SpringSessionBackedSessionRegistry sessionRegistry(FindByIndexNameSessionRepository<?> sessionRepository) {
-        return new SpringSessionBackedSessionRegistry<>(sessionRepository);
     }
 
 }

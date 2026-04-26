@@ -1,11 +1,7 @@
 package com.model;
 
 public record PaymentRequest(
-		Long productoId,
-        String description,
-        String currency,
-        String stripeEmail,
+        String productoId,
         String paymentMethodId,
-        Long amount
-) {
-}
+        String stripeEmail
+) {}

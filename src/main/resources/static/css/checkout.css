@@ -1,89 +1,186 @@
 body {
-    background: #121212;
-    color: #fff;
-    font-family: Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
+  margin: 0;
+  font-family: system-ui;
+  background: radial-gradient(circle at top, #1f2937, #020617);
+  color: #1a1a1a;
 }
 
-.container {
-    width: 500px;
-    padding: 25px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    text-align: center;
-    box-shadow: 0 4px 10px rgba(255, 165, 0, 0.3);
-    border: 2px solid #ffa500;
+/* CONTENEDOR */
+.checkout-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
 }
 
-h1 {
-    color: #ffa500;
-    font-size: 26px;
-    margin-bottom: 20px;
+/* GRID */
+.checkout-grid {
+  display: flex;
+  gap: 40px;
+}
+
+/* 🧾 RESUMEN */
+.summary-box {
+  width: 260px;
+  padding: 22px;
+  border-radius: 16px;
+
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+
+  box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+}
+
+.summary-box h2 {
+  margin-bottom: 15px;
+}
+
+.summary-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: #374151;
+}
+
+.summary-total {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #000;
+}
+
+.summary-secure {
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 10px;
+}
+
+/* 💳 PAGO */
+.checkout-box {
+  width: 360px;
+  padding: 30px;
+  border-radius: 18px;
+
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+
+  box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+}
+
+.checkout-box h1 {
+  margin-bottom: 20px;
+  color: #111827;
+}
+
+/* FORM */
+.form-group {
+  margin-bottom: 16px;
 }
 
 label {
-    display: block;
-    margin-top: 10px;
-    font-size: 16px;
+  font-size: 13px;
+  color: #4b5563;
 }
 
-input, select {
+input {
+  width: 100%;
+  padding: 11px;
+  border-radius: 10px;
+
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+
+  transition: 0.2s;
+}
+
+input:focus {
+  outline: none;
+  border-color: #f5b400;
+  box-shadow: 0 0 0 3px rgba(245,180,0,0.25);
+}
+
+/* STRIPE */
+.card-box {
+  padding: 12px;
+  border-radius: 10px;
+
+  background: #f9fafb;
+  border: 1px solid #d1d5db;
+}
+
+/* ERROR */
+.error {
+  color: #dc2626;
+  font-size: 13px;
+}
+
+/* BOTÓN */
+.pay-btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+
+  background: linear-gradient(135deg, #f5b400, #ffcc33);
+  color: #000;
+
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+
+  transition: 0.2s;
+}
+
+.pay-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px rgba(245,180,0,0.4);
+}
+
+/* LOADER */
+.loader {
+  margin: 15px auto;
+  width: 30px;
+  height: 30px;
+  border: 4px solid #e5e7eb;
+  border-top: 4px solid #f5b400;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.hidden {
+  display: none;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* SUCCESS */
+.success-screen {
+  text-align: center;
+  color: white;
+}
+
+.success-btn {
+  display: inline-block;
+  margin-top: 20px;
+  padding: 12px 20px;
+  background: #f5b400;
+  color: black;
+  border-radius: 10px;
+  text-decoration: none;
+}
+
+/* 📱 MOBILE */
+@media (max-width: 768px) {
+  .checkout-grid {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .summary-box,
+  .checkout-box {
     width: 90%;
-    padding: 10px;
-    border: 1px solid #ffa500;
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
-    font-size: 15px;
-    display: block;
-    margin: 8px auto;
+  }
 }
-
-#card-element {
-    background-color:gray;
-    padding: 15px;
-    border-radius: 8px;
-    border: 2px solid #ffa500;
-    box-shadow: 0 4px 8px rgba(255, 165, 0, 0.3);
-    width: 90%;
-    margin: auto;
-}
-
-#card-errors {
-    color: #ff3333;
-    font-size: 14px;
-    margin-top: 10px;
-    text-align: center;
-}
-
-.custom-button {
-    background: linear-gradient(135deg, #ff8c00, #ffa500);
-    border: none;
-    color: #fff;
-    padding: 12px 20px;
-    font-size: 18px;
-    font-weight: bold;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: background 0.3s ease-in-out, transform 0.2s;
-    width: 92%;
-    display: block;
-    margin: 20px auto;
-    box-shadow: 0 3px 6px rgba(255, 140, 0, 0.4);
-}
-
-.custom-button:hover {
-    background: linear-gradient(135deg, #ff6600, #ff8c00);
-    transform: scale(1.05);
-}
-
-.custom-button:active {
-    transform: scale(0.95);
-}
-
-

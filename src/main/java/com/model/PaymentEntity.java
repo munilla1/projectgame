@@ -31,16 +31,12 @@ public class PaymentEntity {
     private String currency;
     private String status;
     private String stripeEmail;
-    private String stripeToken;
+    private String paymentMethodId;
     private String paymentIntentId;
     private LocalDateTime createdAt;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id") // nombre de la columna FK en la tabla payments
     private Usuario usuario;
-
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "producto_id") // 🔹 Relación con Producto
-    private Producto producto;
 
 }

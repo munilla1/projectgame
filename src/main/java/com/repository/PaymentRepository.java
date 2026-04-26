@@ -15,5 +15,7 @@ public interface PaymentRepository extends JpaRepository<PaymentEntity, Long> {
 	List<PaymentEntity> findByUsuarioIdAndStatus(Long usuarioId, String status);
 	
 	List<PaymentEntity> findByUsuario(Usuario usuario);
+	
+	boolean existsByPaymentIntentId(String paymentIntentId);
 
 }

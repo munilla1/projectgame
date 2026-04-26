@@ -1,6 +1,7 @@
 package com.model;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Set;
 
 import jakarta.persistence.*;
@@ -25,6 +26,12 @@ public class Usuario implements Serializable{
     private String username;
     private String password;
     private String correo;
+    @Enumerated(EnumType.STRING)
+    private TipoPlan tipoPlan;
+
+    private LocalDate fechaInicioTrial;
+
+    private LocalDate fechaFinTrial;
     
     @ManyToMany(fetch = FetchType.EAGER, targetEntity = Role.class, cascade = CascadeType.MERGE)
     @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))

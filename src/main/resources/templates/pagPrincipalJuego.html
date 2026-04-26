@@ -1,95 +1,78 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org"
+xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Destruction App</title>
-    <link rel="stylesheet" th:href="@{/css/navbar.css}">
-    <link rel="stylesheet" th:href="@{/css/pp.css}">
-    <link rel="stylesheet" th:href="@{/css/cssgrid.css}">
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/pagPrinHeader.css}">
     <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </head>
 <body>
 
-<script src="/js/session.js"></script>
+<header class="header">
 
-<header class="contenedor">
-    <img th:src="@{/imagenes/mus.png}" alt="Logo" class="logo">
-    <nav class="menu">
+    <!-- NAV -->
+    <nav class="header-center">
         <ul>
             <li><a th:href="@{/pagPrincipalJuego}">Inicio</a></li>
-            <li><a th:href="@{/infografias}">Infografias</a></li>
-			<li style="color:white;">|</li>
+            <li><a th:href="@{/planes}">Planes</a></li>
             <li><a th:href="@{/perfil}">Perfil</a></li>
-            <li sec:authorize="hasRole('ADMIN')">
-			    <a href="/admin/subir-producto">Subir producto</a>
-			</li>
         </ul>
     </nav>
-    <div class="contcerrarsesion">
-        <div class="contMensaje">
-            <p>Usuario: <span class="usu" th:text="${usuarioNombre}">Nombre de usuario</span></p>
-        </div>
-        <div class="contDdboton">
+
+    <!-- USER PANEL -->
+    <div class="header-right" sec:authorize="isAuthenticated()">
+
+        <div class="user-card">
+
+            <div class="user-info" th:if="${usuario != null}">
+
+			    <span class="user-name"
+			          th:text="${usuario.username}">
+			    </span>
+			
+			    <!-- PLAN -->
+			    <span class="user-plan">
+			        Plan:
+			        <span 
+			            class="badge-plan"
+			            th:classappend="${usuario.tipoPlan != null} ? ${#strings.toLowerCase(usuario.tipoPlan.toString())} : ''"
+			            th:text="${usuario.tipoPlan}">
+			        </span>
+			    </span>
+			
+			    <!-- TRIAL -->
+			    <span class="user-trial"
+			          th:if="${usuario.tipoPlan != null and usuario.tipoPlan.toString() == 'TRIAL'}">
+			        ⏳ <span th:text="${dias != null ? dias : 0}"></span> días restantes
+			    </span>
+			
+			</div>
+
             <form th:action="@{/logout}" method="POST">
-                <button type="submit" id="ddboton2" class="btn btn-primary">Cerrar sesión</button>
+                <button class="logout-btn" type="submit">
+                    Salir
+                </button>
             </form>
+
         </div>
+
     </div>
+
 </header>
 
-<div>
-    <img class="sinfo" th:src="@{/imagenes/sinfo.png}">
-</div>
 
-<div class="sidebar">
-	<h3 class="Presentacion"><u>Conóceme</u></h3>
-	<p><strong><u>MuniRehab</u></strong> es una empresa especializada en la readaptación de futbolistas tras lesiones, especialmente lesiones de ligamento cruzado anterior (LCA). Se trata de un equipo profesional que combina experiencia práctica con evidencia científica para ofrecer recuperaciones seguras, efectivas y personalizadas, tanto de forma online como presencial.<br><br>
-	Nuestra misión es ayudar a los futbolistas a recuperar su mejor versión física y volver al campo con confianza, basándose en programas estructurados de rehabilitación y seguimiento continuo.</p>
-
-	<h3 class="Presentacion"><u>¿Qué ofrecemos?</u></h3>
-    <h5 class="LCA">📚 Infografías Profesionales para Entrenadores Personales</h5>
-    <p>Descarga infografías listas para usar que te ayudarán a comunicar rutinas, técnicas y consejos de entrenamiento de forma clara, visual y efectiva. Ahorra tiempo y eleva la calidad de tu servicio como entrenador.</p>
-
-    <h5 class="LCA">🩹 Programa LCA Fútbol Return</h5>
-    <p>El único programa de readaptación online especializado en futbolistas, basado en la evidencia actual y la práctica, diseñado para ayudarte a volver a jugar al fútbol de forma óptima, alcanzando el mismo nivel que antes y sin miedo a recaídas.</p>
-
-	<h5 class="LCA">📈 Seguimiento y soporte continuo</h5>
-    <p>Acompañamiento por parte de un especialista que responde dudas, corrige ejercicios y ajusta el programa según la evolución del jugador.</p>
-
-	<h5 class="LCA">🤝 Apoyo extra</h5>
-    <p>Acceso a una comunidad, material complementario y apoyo nutricional y psicológico durante el proceso de recuperación.</p>
-
-	<h5 class="LCA">⚽ Otros servicios para futbolistas</h5>
-    <p>· Preparación física para mejorar el rendimiento (fuerza, velocidad, resistencia), disponible online y presencial.<br>
-    · Mejora de rendimiento para fútbol base, centrado en coordinación, técnica de carrera y prevención de lesiones (solo presencial).<br>
-    · Readaptación de otras lesiones (esguinces, roturas de fibras, pubalgia, tendinitis, etc.), con enfoque presencial.<br><br></p>
-
-    <iframe src="https://www.youtube.com/embed/9wDmS-faD78" title="Testimonio LCA REHAB" allowfullscreen></iframe>
-    <iframe src="https://www.youtube.com/embed/w-EC8_0y3NM" title="Testimonio LCA REHAB" allowfullscreen></iframe>
-    <iframe src="https://www.youtube.com/embed/O08tYihpvB8" title="Testimonio LCA REHAB" allowfullscreen></iframe>
-    <iframe src="https://www.youtube.com/embed/lwZnC8MT7go" title="Testimonio LCA REHAB" allowfullscreen></iframe>
-
-    <img class="imagemus" th:src="@{/imagenes/mus.png}" alt="Logo">
-
-    <div class="contacto">
-        <p>
-            <img class="icono-red" th:src="@{/imagenes/whats.png}" alt="WhatsApp">+34 604 94 49 97
-            <a href="https://www.instagram.com/muni.rehab" target="_blank" style="color: white;">
-                <img class="icono-red" th:src="@{/imagenes/inst.png}" alt="Instagram">muni.rehab
-            </a>
-        </p>
-    </div>
-</div>
 
 <video class="video-container" id="video-bg" muted autoplay loop>
     <source th:src="@{/imagenes/espacio.mp4}" type="video/mp4">
 </video>
 
 <div class="pie-pagina">
-    <h3 class="pie">Esta es una web creada por A.Munilla. 2023-2024</h3>
+    <h7 class="pie">Esta es una web creada por A.Munilla. 2023-2024</h7>
 </div>
 
 </body>

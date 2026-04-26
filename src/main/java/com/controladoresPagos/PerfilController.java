@@ -1,4 +1,4 @@
-package com.controladores;
+package com.controladoresPagos;
 
 import java.util.List;
 import java.util.Objects;
@@ -37,24 +37,6 @@ public class PerfilController {
         }
 
         Usuario usuario = userDetails.getUsuario();
-
-        List<PaymentEntity> pagos = paymentRepository
-                .findByUsuarioIdAndStatus(usuario.getId(), "succeeded");
-
-        if (pagos == null) {
-            pagos = List.of();
-        }
-
-        List<Producto> productosComprados = pagos.stream()
-                .map(PaymentEntity::getProducto)
-                .filter(Objects::nonNull)
-                .distinct()
-                .toList();
-
-        model.addAttribute("usuarioNombre", usuario.getUsername());
-        model.addAttribute("registroDTO", new RegistroDTO());
-        model.addAttribute("eliminarDTO", new EliminarDTO());
-        model.addAttribute("productosComprados", productosComprados);
 
         return "perfil";
     }

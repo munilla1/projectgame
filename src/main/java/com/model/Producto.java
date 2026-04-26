@@ -4,7 +4,10 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -31,14 +34,14 @@ public class Producto {
     private String nombre;
     private String descripcion;
     private BigDecimal precio;
+    private String currency;
     private boolean disponible;
-    private String rutaArchivo;
-    private String rutaImagen;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id") // Relación con el usuario que publicó el producto
     private Usuario usuario;
-
-    @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<PaymentEntity> pagos;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tipo_plan")
+    private TipoPlan tipoPlan;
 }

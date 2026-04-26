@@ -14,7 +14,7 @@
   <groupId>com</groupId>
   <artifactId>muniproject</artifactId>
   <version>0.0.1-SNAPSHOT</version>
-  <name>muniproject</name>
+  <name>projectgame</name>
   <description>Demo project for Spring Boot</description>
 
   <properties>
@@ -56,12 +56,6 @@
       <artifactId>postgresql</artifactId>
     </dependency>
 
-    <!-- Spring Session JDBC para sesiones en BD -->
-    <dependency>
-      <groupId>org.springframework.session</groupId>
-      <artifactId>spring-session-jdbc</artifactId>
-    </dependency>
-
     <!-- Utilidades -->
     <dependency>
       <groupId>org.projectlombok</groupId>
@@ -88,25 +82,6 @@
 	    <groupId>org.thymeleaf.extras</groupId>
 	    <artifactId>thymeleaf-extras-springsecurity6</artifactId>
 	</dependency>
-	
-	<dependency>
-	    <groupId>me.paulschwarz</groupId>
-	    <artifactId>spring-dotenv</artifactId>
-	    <version>3.0.0</version>
-	</dependency>
-	
-	<dependency>
-	    <groupId>com.azure</groupId>
-	    <artifactId>azure-storage-blob</artifactId>
-	    <version>12.25.0</version> <!-- o la más reciente -->
-	</dependency>
-	
-	<dependency>
-	    <groupId>com.sendinblue</groupId>
-	    <artifactId>sib-api-v3-sdk</artifactId>
-	    <version>1.0.0</version>
-	</dependency>
-
   </dependencies>
 
   <build>
@@ -137,27 +112,5 @@
         </configuration>
       </plugin>
     </plugins>
-
-    <!-- Si realmente necesitas filtrado/separación de resources, deja este bloque; si no, elimínalo -->
-    <resources>
-      <!-- Recursos filtrados -->
-      <resource>
-        <directory>src/main/resources</directory>
-        <includes>
-          <include>**/*.properties</include>
-          <include>**/*.xml</include>
-        </includes>
-        <filtering>true</filtering>
-      </resource>
-      <!-- Recursos sin filtrar -->
-      <resource>
-        <directory>src/main/resources</directory>
-        <excludes>
-          <exclude>**/*.properties</exclude>
-          <exclude>**/*.xml</exclude>
-        </excludes>
-        <filtering>false</filtering>
-      </resource>
-    </resources>
   </build>
 </project>

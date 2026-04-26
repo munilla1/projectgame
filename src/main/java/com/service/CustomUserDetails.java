@@ -14,6 +14,12 @@ public class CustomUserDetails implements UserDetails {
     private final Usuario usuario;
 
     public CustomUserDetails(Usuario usuario) {
+
+        // 🔥 ESTO EVITA TU ERROR ACTUAL
+        if (usuario == null) {
+            throw new RuntimeException("Usuario NULL en CustomUserDetails");
+        }
+
         this.usuario = usuario;
     }
 
@@ -35,26 +41,11 @@ public class CustomUserDetails implements UserDetails {
 
     @Override
     public String getUsername() {
-        return usuario.getUsername();
+        return usuario.getUsername(); // 🔥 aquí te estaba petando
     }
 
-    @Override
-    public boolean isAccountNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isAccountNonLocked() {
-        return true;
-    }
-
-    @Override
-    public boolean isCredentialsNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isEnabled() {
-        return true;
-    }
+    @Override public boolean isAccountNonExpired() { return true; }
+    @Override public boolean isAccountNonLocked() { return true; }
+    @Override public boolean isCredentialsNonExpired() { return true; }
+    @Override public boolean isEnabled() { return true; }
 }

@@ -7,87 +7,137 @@
 </head>
 <body>
 
-<div class="container">
-    <h1>Formulario de pago</h1>
+<div class="checkout-wrapper">
 
-    <!-- CSRF oculto -->
-    <input type="hidden" id="_csrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+  <div class="checkout-grid">
 
-    <!-- ID del producto -->
-    <input type="hidden" id="productoId" th:value="${productoId}"/>
+    <!-- 🧾 RESUMEN -->
+    <aside class="summary-box">
+      <h2>Resumen</h2>
 
-    <label>Descripción:</label>
-    <input type="text" id="description" th:value="${descripcion}" placeholder="Introduce una descripción"/><br/>
+      	<div class="summary-item">
+		  <span>Producto</span>
+		  <strong th:text="${producto.nombre}">Plan Premium</strong>
+		</div>
+		
+		<div class="summary-item">
+		  <span>Precio</span>
+		  <strong th:text="${producto.precio} + ' €'">9,99 €</strong>
+		</div>
+		
+		<div class="summary-total">
+		  <span>Total</span>
+		  <strong th:text="${producto.precio} + ' €'">9,99 €</strong>
+		</div>
 
-    <label>Moneda:</label>
-    <select id="currency">
-        <option th:each="currency : ${currencies}"
-                th:value="${currency.currencyCode}"
-                th:text="${currency.currencyCode}">
-        </option>
-    </select><br/>
+      <p class="summary-secure">🔒 Pago cifrado con Stripe</p>
+    </aside>
 
-    <label>Email:</label>
-    <input type="email" id="email" placeholder="Introduce tu email" required/><br/>
+    <!-- 💳 PAGO -->
+    <section class="checkout-box">
 
-    <label>Información de la tarjeta:</label>
-    <div id="card-element"></div>
-    <div id="card-errors" role="alert" style="color: red;"></div><br/>
+      <h1>Pago seguro</h1>
 
-    <button class="custom-button" id="pay-btn">Pagar</button>
+      <!-- CSRF + producto -->
+      <input type="hidden" id="_csrf" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <input type="hidden" id="productoId" th:value="${productoId}"/>
+
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="email" placeholder="tu@email.com" required>
+      </div>
+
+      <div class="form-group">
+        <label>Tarjeta</label>
+        <div id="card-element" class="card-box"></div>
+        <div id="card-errors" class="error"></div>
+      </div>
+
+      <button class="pay-btn" id="pay-btn">
+        Pagar ahora 🔐
+      </button>
+
+      <div class="loader hidden" id="loader"></div>
+
+    </section>
+
+  </div>
+
+  <!-- ✅ SUCCESS -->
+  <div class="success-screen hidden" id="success-screen">
+    <h2>Pago completado ✔</h2>
+    <p>Ya tienes acceso al contenido premium</p>
+    <a href="/pagPrincipalJuego" class="success-btn">Ir al contenido</a>
+  </div>
+
 </div>
 
 <script>
-    // ✔ Stripe publica viene del backend
-    const stripe = Stripe('[[${stripePublicKey}]]');
-    const elements = stripe.elements();
-    const cardElement = elements.create('card');
-    cardElement.mount('#card-element');
-
-    document.getElementById("pay-btn").addEventListener("click", async (event) => {
-        event.preventDefault();
-
-        const email = document.getElementById('email').value;
-        const csrfToken = document.getElementById('_csrf').value;
-
-        // 🔹 Crear PaymentMethod
-        const { paymentMethod, error } = await stripe.createPaymentMethod({
-            type: 'card',
-            card: cardElement,
-            billing_details: { email: email }
-        });
-
-        if (error) {
-            document.getElementById('card-errors').textContent = error.message;
-            return;
-        }
-
-        console.log("📤 Enviando pago con PaymentMethod:", paymentMethod.id);
-
-        // 🔹 Enviar datos al backend
-        const response = await fetch('/checkout', {
-            method: 'POST',
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRF-TOKEN": csrfToken
-            },
-            body: JSON.stringify({
-                productoId: document.getElementById('productoId').value,
-                description: document.getElementById('description').value,
-                currency: document.getElementById('currency').value,
-                email: email,
-                paymentMethodId: paymentMethod.id
-            })
-        });
-
-        const result = await response.json();
-
-        if (result.success) {
-            window.location.href = "/result?paymentId=" + result.paymentId;
-        } else {
-            alert("Error: " + result.message);
-        }
-    });
+	const stripe = Stripe('[[${stripePublicKey}]]');
+	const elements = stripe.elements();
+	const cardElement = elements.create('card');
+	cardElement.mount('#card-element');
+	
+	const btn = document.getElementById("pay-btn");
+	const loader = document.getElementById("loader");
+	
+	btn.addEventListener("click", async (event) => {
+	    event.preventDefault();
+	
+	    btn.disabled = true;
+	    btn.textContent = "Procesando...";
+	    loader.classList.remove("hidden");
+	
+	    const email = document.getElementById('email').value;
+	    const csrfToken = document.getElementById('_csrf').value;
+	    const productoId = document.getElementById('productoId').value;
+	
+	    try {
+	
+	        // 1️⃣ Crear PaymentIntent
+	        const response = await fetch('/create-payment-intent', {
+	            method: 'POST',
+	            headers: {
+	                "Content-Type": "application/json",
+	                "X-CSRF-TOKEN": csrfToken
+	            },
+	            body: JSON.stringify({ productoId })
+	        });
+	
+	        const data = await response.json();
+	
+	        // 2️⃣ Confirmar pago
+	        const result = await stripe.confirmCardPayment(data.clientSecret, {
+	            payment_method: {
+	                card: cardElement,
+	                billing_details: { email: email }
+	            }
+	        });
+	
+	        if (result.error) {
+	            document.getElementById('card-errors').textContent = result.error.message;
+	            resetBtn();
+	            return;
+	        }
+	
+	        if (result.paymentIntent.status === "succeeded") {
+	            window.location.href = "/pago-exitoso";
+	        } else {
+	            document.getElementById('card-errors').textContent = "Pago no completado";
+	            resetBtn();
+	        }
+	
+	    } catch (err) {
+	        console.error(err);
+	        resetBtn();
+	    }
+	
+	    function resetBtn() {
+	        btn.disabled = false;
+	        btn.textContent = "Pagar ahora 🔐";
+	        loader.classList.add("hidden");
+	    }
+	});
 </script>
 
 </body>

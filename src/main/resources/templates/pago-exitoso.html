@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Procesando pago</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b);
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            text-align: center;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            max-width: 400px;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 6px solid rgba(255,255,255,0.2);
+            border-top: 6px solid #38bdf8;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        h2 {
+            margin-bottom: 10px;
+        }
+
+        p {
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .check {
+            display: none;
+            font-size: 50px;
+            color: #22c55e;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <div id="spinner" class="spinner"></div>
+    <div id="check" class="check">✔</div>
+
+    <h2 id="title">Procesando tu pago...</h2>
+    <p id="subtitle">Estamos confirmando tu suscripción. Esto tarda unos segundos.</p>
+
+</div>
+
+<script>
+    setTimeout(() => {
+        document.getElementById("spinner").style.display = "none";
+        document.getElementById("check").style.display = "block";
+        document.getElementById("title").textContent = "¡Pago confirmado!";
+        document.getElementById("subtitle").textContent = "Redirigiendo a tu panel...";
+    }, 2000);
+
+    async function checkPlan() {
+        try {
+            const res = await fetch("/api/check-plan");
+            const plan = await res.text(); // 👈 IMPORTANTE
+
+            console.log("PLAN:", plan);
+
+            let intentos = 0;
+
+            if (plan === "NORMAL" || plan === "PREMIUM") {
+                window.location.href = "/pagPrincipalJuego";
+            } else {
+                intentos++;
+                if (intentos < 10) {
+                    setTimeout(checkPlan, 2000);
+                } else {
+                    console.error("No se actualizó el plan");
+                }
+            }
+
+        } catch (e) {
+            setTimeout(checkPlan, 2000);
+        }
+    }
+
+    // SOLO en esta página
+    if (window.location.pathname === "/pago-exitoso") {
+        checkPlan();
+    }
+</script>
+
+</body>
+</html>

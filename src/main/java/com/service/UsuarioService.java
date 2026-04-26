@@ -1,10 +1,12 @@
 package com.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +17,12 @@ import com.DTOs.EliminarDTO;
 import com.DTOs.ModificarDTO;
 import com.model.ERole;
 import com.model.PasswordResetToken;
+import com.model.Producto;
 import com.model.Role;
+import com.model.TipoPlan;
 import com.model.Usuario;
 import com.repository.PasswordResetTokenRepository;
+import com.repository.ProductoRepository;
 import com.repository.RoleRepository;
 import com.repository.UsuarioRepository;
 
@@ -35,6 +40,9 @@ public class UsuarioService {
     private PasswordResetTokenRepository tokenRepository;
     
     @Autowired
+    private ProductoRepository productoRepository;
+    
+    @Autowired
     private EmailService emailService;
 
     @Autowired
@@ -48,30 +56,33 @@ public class UsuarioService {
 
     @Transactional
     public Usuario registrar(RegistroDTO dto) {
-      if (usuarioRepository.existsByCorreo(dto.getCorreo())) {
-        throw new RuntimeException("El correo ya está registrado");
-      }
-      if (usuarioRepository.existsByUsername(dto.getUsername())) {
-        throw new RuntimeException("El nombre de usuario ya existe");
-      }
-      if (!isPasswordStrong(dto.getPassword())) {
-        throw new RuntimeException("La contraseña debe tener al menos 8 caracteres, una mayúscula, una minúscula, un número y un carácter especial");
-      }
-      
-      boolean active = TransactionSynchronizationManager.isActualTransactionActive();
-      System.out.println("¿Transacción activa? " + active);
 
-      Role rolUsuario = roleRepository.findByName(ERole.USER)
-          .orElseThrow(() -> new RuntimeException("Rol USER no encontrado"));
+        if (usuarioRepository.existsByCorreo(dto.getCorreo())) {
+            throw new RuntimeException("El correo ya está registrado");
+        }
+        if (usuarioRepository.existsByUsername(dto.getUsername())) {
+            throw new RuntimeException("El nombre de usuario ya existe");
+        }
+        if (!isPasswordStrong(dto.getPassword())) {
+            throw new RuntimeException("La contraseña debe tener al menos 8 caracteres...");
+        }
 
-      Usuario u = Usuario.builder()
-    	        .username(dto.getUsername())
-    	        .correo(dto.getCorreo())
-    	        .password(passwordEncoder.encode(dto.getPassword()))
-    	        .roles(new java.util.HashSet<>(java.util.List.of(rolUsuario))) // mutable
-    	        .build();
+        Role rolUsuario = roleRepository.findByName(ERole.USER)
+            .orElseThrow(() -> new RuntimeException("Rol USER no encontrado"));
 
-      return usuarioRepository.save(u); 
+        Usuario u = Usuario.builder()
+            .username(dto.getUsername())
+            .correo(dto.getCorreo())
+            .password(passwordEncoder.encode(dto.getPassword()))
+            .roles(new java.util.HashSet<>(java.util.List.of(rolUsuario)))
+            .build();
+
+        // 🔥 AQUÍ METES EL TRIAL
+        u.setTipoPlan(TipoPlan.TRIAL);
+        u.setFechaInicioTrial(LocalDate.now());
+        u.setFechaFinTrial(LocalDate.now().plusDays(7));
+
+        return usuarioRepository.save(u);
     }
     
     @Transactional
@@ -148,6 +159,10 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findByCorreo(correo)
                 .orElseThrow(() -> new RuntimeException("No existe una cuenta con ese correo"));
 
+        // 🔥 BORRAR TOKEN ANTERIOR (CLAVE)
+        tokenRepository.findByUsuario(usuario)
+        .ifPresent(tokenRepository::delete);
+        
         String token = UUID.randomUUID().toString();
 
         PasswordResetToken resetToken = PasswordResetToken.builder()
@@ -205,6 +220,54 @@ public class UsuarioService {
 
         usuarioRepository.save(usuario);
         tokenRepository.delete(resetToken);
+    }
+    
+    public Usuario getCurrentUser(Authentication auth) {
+
+        if (auth == null || auth.getName() == null) {
+            throw new RuntimeException("Usuario no autenticado");
+        }
+
+        return usuarioRepository.findByUsername(auth.getName())
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+    }
+    
+    public boolean tieneAcceso(Usuario usuario) {
+
+        if (usuario == null || usuario.getTipoPlan() == null) return false;
+
+        switch (usuario.getTipoPlan()) {
+
+            case PREMIUM:
+            case NORMAL:
+                return true;
+
+            case TRIAL:
+                return usuario.getFechaFinTrial() != null &&
+                       LocalDate.now().isBefore(usuario.getFechaFinTrial());
+
+            default:
+                return false;
+        }
+    }
+    
+    @Transactional
+    public void actualizarPlanDespuesDePago(String userIdStr, String productoIdStr) {
+
+        Long userId = Long.parseLong(userIdStr);
+        Long productoId = Long.parseLong(productoIdStr);
+
+        Usuario usuario = usuarioRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+
+        Producto producto = productoRepository.findById(productoId)
+                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+
+        usuario.setTipoPlan(producto.getTipoPlan());
+
+        usuarioRepository.save(usuario);
+
+        System.out.println("PLAN ACTUALIZADO A: " + producto.getTipoPlan());
     }
 
 }

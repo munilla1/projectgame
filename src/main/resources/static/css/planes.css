@@ -1,0 +1,111 @@
+/* CONTENEDOR GENERAL */
+.planes-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 60px;
+
+  min-height: 80vh;
+  padding: 40px;
+}
+
+/* TARJETAS */
+.plan-card {
+  width: 260px;
+  padding: 30px 25px;
+
+  border-radius: 18px;
+
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+
+  color: white;
+  text-align: center;
+
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+
+  transition: all 0.3s ease;
+}
+
+/* HOVER SUAVE */
+.plan-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+}
+
+/* TÍTULO */
+.plan-card h2 {
+  font-size: 26px;
+  margin-bottom: 10px;
+}
+
+/* TEXTO */
+.plan-card p {
+  font-size: 14px;
+  opacity: 0.8;
+  margin-bottom: 20px;
+}
+
+/* PRECIO */
+.plan-card h3 {
+  font-size: 28px;
+  margin-bottom: 20px;
+  font-weight: bold;
+}
+
+/* BOTÓN */
+.plan-card a {
+  display: inline-block;
+  padding: 12px 22px;
+
+  border-radius: 10px;
+  text-decoration: none;
+
+  font-weight: 600;
+
+  background: linear-gradient(135deg, #f5b400, #ffcc33);
+  color: black;
+
+  box-shadow: 0 8px 20px rgba(245, 180, 0, 0.4);
+
+  transition: all 0.25s ease;
+}
+
+.plan-card a:hover {
+  transform: scale(1.05);
+  box-shadow: 0 12px 30px rgba(245, 180, 0, 0.6);
+}
+
+/* 🔥 PREMIUM DESTACADO */
+.plan-card.premium {
+  border: 2px solid #f5b400;
+  background: rgba(255, 255, 255, 0.12);
+
+  transform: scale(1.05);
+}
+
+.plan-card.premium:hover {
+  transform: scale(1.08);
+}
+
+/* TEXTO PREMIUM */
+.plan-card.premium h2 {
+  color: #f5b400;
+}
+
+.mensaje-expirado {
+  text-align: center;
+  color: white;
+  font-size: 18px;
+  margin-top: 30px;
+  margin-bottom: -20px;
+  opacity: 0.9;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .planes-container {
+    flex-direction: column;
+    gap: 30px;
+  }
+}
