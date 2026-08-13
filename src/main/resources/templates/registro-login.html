@@ -10,20 +10,7 @@
 </head>
 
 <body>
-<header class="contenedor">
-    <img th:src="@{/imagenes/mus.png}" alt="Logo" class="logo">
-    
-    <div class="contcerrarsesion" th:if="${usuarioNombre != null}">
-        <div class="contMensaje">
-            <p>Usuario: <span class="usu" th:text="${usuarioNombre}">Nombre de usuario</span></p>
-        </div>
-        <div class="contDdboton">
-            <form th:action="@{/logout}" method="POST">
-                <button type="submit" id="ddboton2" class="btn btn-primary">Cerrar sesión</button>
-            </form>
-        </div>
-    </div>
-</header>
+
 
 <video class="video-container" id="video-bg" muted autoplay loop>
     <source th:src="@{/imagenes/espacio.mp4}" type="video/mp4">
@@ -109,7 +96,7 @@
 		<div class="info-premium">
 		    <div class="premium-box">
 			  <div class="premium-header">
-			    <img src="/logo.png" alt="logo" />
+			    
 			    <span>MUNIREHAB</span>
 			  </div>
 			

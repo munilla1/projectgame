@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<meta name="_csrf" th:content="${_csrf.token}" />
+<meta name="_csrf_header" th:content="${_csrf.headerName}" />
+
+<title>Mi Jugador</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
+</head>
+
+<body class="bg-black text-white min-h-screen flex flex-col">
+
+<div id="levelUpPopup"
+     class="fixed inset-0 flex items-center justify-center
+            bg-black/70 backdrop-blur-sm z-50 hidden">
+
+    <div class="text-center animate-bounce">
+        <p class="text-4xl font-bold text-yellow-400 mb-2 
+          animate-pulse drop-shadow-[0_0_25px_gold]">
+		    LEVEL UP!
+		</p>
+
+        <p id="nuevoNivel"
+           class="text-2xl font-bold text-white">
+        </p>
+    </div>
+
+</div>
+
+<header class="bg-[#2c2c2c] text-white px-4 md:px-8 py-3">
+
+    <div class="flex items-center justify-between">
+
+        <!-- LOGO / MENU BUTTON -->
+        <div class="flex items-center gap-4">
+
+            <!-- HAMBURGUESA -->
+            <button onclick="toggleMenu()"
+                    class="md:hidden text-2xl text-gray-300">
+                ☰
+            </button>
+
+            <!-- NAV DESKTOP -->
+            <nav class="hidden md:block">
+                <ul class="flex gap-8">
+                    <li><a th:href="@{/pagPrincipalJuego}" class="text-gray-300 hover:text-[#f5b942] transition">Inicio</a></li>
+                    <li><a th:href="@{/mercado}" class="text-gray-300 hover:text-[#f5b942] transition">Mercado</a></li>
+                    <li><a th:href="@{/planes}" class="text-gray-300 hover:text-[#f5b942] transition">Planes</a></li>
+                    <li><a th:href="@{/mi-jugador}" class="text-gray-300 hover:text-[#f5b942] transition">Mi jugador</a></li>
+                    <li><a th:href="@{/perfil}" class="text-gray-300 hover:text-[#f5b942] transition">Perfil</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- USER -->
+        <div sec:authorize="isAuthenticated()">
+            <div class="flex items-center gap-3 bg-[#3a3a3a] px-3 py-2 rounded-xl">
+
+                <!-- INFO -->
+                <div class="flex flex-col text-xs md:text-sm leading-tight" th:if="${usuario != null}">
+
+                    <span class="font-bold text-[#f5b942]"
+                          th:text="${usuario.username}"></span>
+
+                    <!-- PLAN -->
+                    <span class="text-gray-300 text-[11px] md:text-xs">
+                        Plan:
+                        <span class="ml-1 px-2 py-[2px] rounded-lg text-[10px] md:text-xs font-semibold
+                                     bg-gray-500 text-white
+                                     [[${#strings.toLowerCase(usuario.tipoPlan.toString()) == 'normal'} ? 'bg-gray-300 text-black' : '']]
+                                     [[${#strings.toLowerCase(usuario.tipoPlan.toString()) == 'premium'} ? 'bg-yellow-400 text-black' : '']]"
+                              th:text="${usuario.tipoPlan}">
+                        </span>
+                    </span>
+
+                    <!-- TRIAL -->
+                    <span class="text-[#ffcc70] text-[10px] md:text-xs"
+                          th:if="${usuario.tipoPlan != null and usuario.tipoPlan.toString() == 'TRIAL'}">
+                        ⏳ <span th:text="${dias != null ? dias : 0}"></span> días
+                    </span>
+                </div>
+
+                <!-- BOTÓN -->
+                <form th:action="@{/logout}" method="POST">
+                    <button type="submit"
+                            class="bg-[#f5b942] hover:bg-[#ffcc70] text-black 
+                                   px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-medium transition">
+                        Salir
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY (fondo oscuro blur) -->
+	<div id="overlay"
+	     onclick="toggleMenu()"
+	     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300">
+	</div>
+	
+	<!-- MENÚ LATERAL -->
+	<div id="mobileMenu"
+	     class="fixed top-0 left-0 h-full w-[75%] max-w-[280px]
+	            bg-[#2c2c2c] z-50
+	            transform -translate-x-full transition-transform duration-300
+	            flex flex-col p-6">
+	
+	    <!-- LINKS -->
+	    <ul class="flex flex-col gap-6 text-lg font-medium mt-10">
+	        <li><a onclick="toggleMenu()" th:href="@{/pagPrincipalJuego}" class="text-gray-300 hover:text-[#f5b942]">Inicio</a></li>
+	        <li><a onclick="toggleMenu()" th:href="@{/mercado}" class="text-gray-300 hover:text-[#f5b942]">Mercado</a></li>
+	        <li><a onclick="toggleMenu()" th:href="@{/planes}" class="text-gray-300 hover:text-[#f5b942]">Planes</a></li>
+	        <li><a onclick="toggleMenu()" th:href="@{/perfil}" class="text-gray-300 hover:text-[#f5b942]">Perfil</a></li>
+	    </ul>
+
+	</div>
+
+</header>
+    
+
+<!-- VIDEO -->
+<video class="fixed top-0 left-0 w-full h-full object-cover -z-10 brightness-[0.3]" autoplay muted loop>
+    <source th:src="@{/imagenes/espacio.mp4}" type="video/mp4">
+</video>
+
+<!-- CONTENIDO -->
+<div class="flex flex-1 items-center justify-center px-4 py-6">
+
+<div class="w-full max-w-md rounded-3xl p-6
+            bg-gradient-to-br from-slate-900/95 to-blue-950/80
+            border border-white/20 shadow-2xl backdrop-blur-md relative">
+
+<!-- PERFIL -->
+<div class="flex items-center gap-4 mb-5">
+    <img th:src="${jugador.jugadorReal.foto}"
+         class="w-16 h-16 rounded-full border-2 border-yellow-400 object-cover">
+
+    <div>
+        <h2 class="text-lg font-bold" th:text="${jugador.jugadorReal.nombre}"></h2>
+        <p class="text-xs text-gray-400">
+            <span th:text="${jugador.jugadorReal.equipo}"></span> · 
+            <span th:text="${jugador.jugadorReal.posicion}"></span>
+        </p>
+    </div>
+</div>
+
+<!-- PARTIDO REAL -->
+<button type="button" onclick="procesarPartidoReal()"
+    th:disabled="${jugador.energia < 40}"
+        th:classappend="${jugador.energia < 40} ? 'opacity-50 cursor-not-allowed' : ''"
+        class="w-full mb-4 bg-[#f5b942] text-black py-2 rounded-xl font-bold hover:scale-105 transition">
+    ⚽ Procesar partido real
+</button>
+
+<div class="mb-5 rounded-xl border border-blue-400/30 bg-blue-500/10 p-3 text-xs text-gray-200">
+    <p class="font-semibold text-blue-200 mb-2">Estado de la jornada</p>
+    <p id="partidoAviso"
+       class="text-red-300"
+       th:classappend="${jugador.energia >= 40} ? ' hidden' : ''">
+        No puedes jugar: necesitas al menos 40% de energía.
+    </p>
+    <p id="partidoDisponible" class="text-green-300 hidden">
+        Hay un partido real finalizado disponible. Coste: 40% de energía y 10% de forma.
+    </p>
+    <p id="sinPartidoDisponible" class="text-yellow-300 hidden">
+        No hay ningún partido real finalizado disponible todavía.
+    </p>
+    <p id="descansosEstado" th:text="${'Descansos disponibles: ' + estadoJornada.descansosDisponibles}"></p>
+    <p id="entrenamientoEstado" th:text="${'Entrenamiento disponible: ' + (estadoJornada.entrenamientosDisponibles > 0 ? 'sí' : 'no')}"></p>
+    <p class="mt-1 text-gray-400">Entrenar requiere 20% de energía; fiesta requiere 40%.</p>
+</div>
+
+<div id="xpGainText"
+     class="hidden text-center text-yellow-400 font-bold text-lg mt-2">
+</div>
+
+<!-- STATS -->
+<div class="grid grid-cols-4 gap-2 mb-5 text-center">
+    <div class="bg-white/10 rounded-lg py-2 border border-white/10">
+        <p class="text-[10px] text-gray-400">Goles</p>
+        <p id="statsGoles" class="font-bold text-sm" th:text="${jugador.jugadorReal.goles}"></p>
+    </div>
+
+    <div class="bg-white/10 rounded-lg py-2 border border-white/10">
+        <p class="text-[10px] text-gray-400">Asist</p>
+        <p id="statsAsistencias" class="font-bold text-sm" th:text="${jugador.jugadorReal.asistencias}"></p>
+    </div>
+
+    <div class="bg-white/10 rounded-lg py-2 border border-white/10">
+        <p class="text-[10px] text-gray-400">Min</p>
+        <p id="statsMinutos" class="font-bold text-sm" th:text="${jugador.jugadorReal.minutos}"></p>
+    </div>
+
+    <div class="bg-white/10 rounded-lg py-2 border border-white/10">
+        <p class="text-[10px] text-gray-400">Rating</p>
+          <p id="statsRating" class="font-bold text-sm text-yellow-400"
+              th:text="${#numbers.formatDecimal(ratingJugador, 1, 1)}">
+		</p>
+    </div>
+</div>
+
+<div class="mb-4 text-center">
+
+    <p class="text-sm text-gray-400">Nivel</p>
+
+    <p id="nivelTexto" class="text-2xl font-bold text-yellow-400">
+	    Lv <span th:text="${nivel}"></span>
+	</p>
+
+</div>
+
+<!-- BARRAS -->
+<div class="space-y-3 mb-6">
+
+<!-- Energía -->
+<div>
+    <div class="flex justify-between text-xs mb-1">
+        <span>⚡ Energía</span>
+        <span id="energiaText" th:text="${jugador.energia} + '%'"></span>
+    </div>
+    <div class="h-1.5 bg-white/10 rounded-full">
+        <div id="energiaBar"
+             class="h-1.5 bg-blue-400 rounded-full"
+             th:style="'width:' + ${jugador.energia} + '%'"></div>
+    </div>
+</div>
+
+<!-- Forma -->
+<div>
+    <div class="flex justify-between text-xs mb-1">
+        <span>🟢 Forma</span>
+        <span id="formaText" th:text="${jugador.forma} + '%'"></span>
+    </div>
+    <div class="h-1.5 bg-white/10 rounded-full">
+        <div id="formaBar"
+             class="h-1.5 bg-green-400 rounded-full"
+             th:style="'width:' + ${jugador.forma} + '%'"></div>
+    </div>
+</div>
+
+<!-- XP -->
+<div>
+    <div class="flex justify-between text-xs mb-1">
+        <span>⭐ Nivel XP</span>
+        <span id="xpActual" th:text="|${#numbers.formatDecimal(progresoNivel, 1, 1)}%|"></span>
+    </div>
+
+    <div class="h-1.5 bg-white/10 rounded-full overflow-hidden">
+        <div id="xpBar"
+             class="h-1.5 bg-purple-400 rounded-full transition-all duration-500"
+               th:style="'width:' + ${progresoNivel} + '%'">
+        </div>
+    </div>
+</div>
+
+</div>
+
+<div class="mb-4">
+
+    <div class="flex justify-between text-xs mb-1">
+        <span>Monedas</span>
+        <span id="monedasTotales" th:text="${jugador.xpMoneda}"></span>
+    </div>
+
+</div>
+
+<!-- HISTORIAL -->
+<h3 class="text-sm font-semibold mb-3">📊 Últimos partidos</h3>
+
+<div id="historialPartidos" class="space-y-4">
+
+	<div th:each="jornada : ${jornadas}">
+	
+	    <!-- FECHA -->
+	    <h4 class="text-xs text-gray-400 mb-1"
+	        th:text="${jornada.key}"></h4>
+	
+	    <!-- PARTIDOS DE ESA JORNADA -->
+	    <div th:each="p : ${jornada.value}"
+	         class="bg-white/5 border border-white/10 rounded-lg p-2 text-xs">
+	
+	        <div class="flex justify-between">
+	            <span th:text="${#numbers.formatDecimal(p.puntuacion ?: 0, 1, 1)}"
+				      th:classappend="${p.puntuacion >= 7} ? 'text-green-400' :
+				                       (${p.puntuacion >= 5} ? 'text-yellow-400' : 'text-red-400')">
+				</span>
+	        </div>
+	
+	        <div class="flex gap-3 text-gray-300 mt-1">
+	            <span>⚽ <span th:text="${p.goles}"></span></span>
+	            <span>🎯 <span th:text="${p.asistencias}"></span></span>
+	            <span>⏱ <span th:text="${p.minutos}"></span></span>
+	        </div>
+	
+	    </div>
+	
+	</div>
+
+</div>
+
+<!-- PAGINACIÓN -->
+<div class="flex justify-center mt-4 gap-2 text-xs">
+
+<a th:if="${partidosPage.hasPrevious()}"
+   th:href="@{/mi-jugador(page=${partidosPage.number - 1})}"
+   class="px-2 py-1 bg-white/10 rounded hover:bg-white/20">←</a>
+
+<span th:text="${partidosPage.number + 1} + ' / ' + ${partidosPage.totalPages}"></span>
+
+<a th:if="${partidosPage.hasNext()}"
+   th:href="@{/mi-jugador(page=${partidosPage.number + 1})}"
+   class="px-2 py-1 bg-white/10 rounded hover:bg-white/20">→</a>
+
+</div>
+
+</div>
+</div>
+
+<!-- JS -->
+<script th:inline="javascript">
+const paginaPartidos = /*[[${partidosPage.number}]]*/ 0;
+const partidosPorPagina = 4;
+let estadoEnActualizacion = false;
+let partidoEnProcesamiento = false;
+
+function procesarPartidoReal() {
+
+    if (partidoEnProcesamiento) return;
+
+    const botonPartido = document.querySelector('button[onclick="procesarPartidoReal()"]');
+    partidoEnProcesamiento = true;
+    if (botonPartido) botonPartido.disabled = true;
+
+    const energiaTexto = document.getElementById("energiaText")?.innerText ?? "0";
+    const energia = Number.parseInt(energiaTexto.replace(/[^0-9-]/g, ""), 10) || 0;
+
+    if (energia < 40) {
+        document.getElementById("xpGainText").innerText = "Necesitas al menos 40% de energía";
+        document.getElementById("xpGainText").classList.remove("hidden");
+        partidoEnProcesamiento = false;
+        if (botonPartido) botonPartido.disabled = false;
+        return;
+    }
+
+    const token = document.querySelector('meta[name="_csrf"]').content;
+    const header = document.querySelector('meta[name="_csrf_header"]').content;
+
+    fetch("/api/jornada/partido", {
+        method: "POST",
+        headers: { [header]: token }
+    })
+    .then(async res => {
+        const data = await res.json();
+
+        if (!res.ok) {
+            throw new Error(data.message ?? "No se puede procesar el partido");
+        }
+
+        return data;
+    })
+    .then(data => {
+        animarXP(data.xpAnterior, data.xpNuevo);
+
+        actualizarBarras({
+            energia: data.energia,
+            forma: data.forma
+        });
+
+        mostrarXpGanada(data.xpGanada);
+
+        if (data.levelUp) {
+            mostrarLevelUp(data.nivelDespues);
+        }
+
+        refrescarEstadoJugador();
+    })
+    .catch(error => {
+        const aviso = document.getElementById("xpGainText");
+        aviso.innerText = error instanceof TypeError
+            ? "No se puede conectar con el servidor. Comprueba que la aplicación esté iniciada."
+            : error.message;
+        aviso.classList.remove("hidden");
+    })
+    .finally(() => {
+        partidoEnProcesamiento = false;
+        if (botonPartido) botonPartido.disabled = false;
+    });
+}
+
+async function refrescarEstadoJugador() {
+    if (estadoEnActualizacion) return;
+    estadoEnActualizacion = true;
+
+    try {
+        const response = await fetch("/api/jugador/estado", { cache: "no-store" });
+        if (!response.ok) {
+            console.warn("No se pudo cargar el estado del jugador:", response.status);
+            return;
+        }
+
+        const estado = await response.json();
+        const jugador = estado.jugador;
+        const stats = estado.stats;
+        const jornada = estado.jornada;
+
+        actualizarBarras(jugador);
+        actualizarNivel(jugador.nivel, calcularProgresoNivel(jugador.xp));
+        document.getElementById("monedasTotales").innerText = jugador.xpMoneda;
+        document.getElementById("statsGoles").innerText = stats.goles ?? 0;
+        document.getElementById("statsAsistencias").innerText = stats.asistencias ?? 0;
+        document.getElementById("statsMinutos").innerText = stats.minutos ?? 0;
+        document.getElementById("statsRating").innerText = Number(estado.rating ?? 0).toFixed(1);
+        document.getElementById("descansosEstado").innerText =
+            `Descansos disponibles: ${jornada.descansosDisponibles}`;
+        document.getElementById("entrenamientoEstado").innerText =
+            `Entrenamiento disponible: ${jornada.entrenamientosDisponibles > 0 ? "sí" : "no"}`;
+
+        const puedePulsarPartido = jugador.energia >= 40;
+        const botonPartido = document.querySelector('button[onclick="procesarPartidoReal()"]');
+        if (botonPartido) {
+            botonPartido.disabled = !puedePulsarPartido;
+            botonPartido.classList.toggle("opacity-50", !puedePulsarPartido);
+            botonPartido.classList.toggle("cursor-not-allowed", !puedePulsarPartido);
+        }
+        document.getElementById("partidoAviso")?.classList.toggle("hidden", jugador.energia >= 40);
+        document.getElementById("partidoDisponible")?.classList.toggle(
+            "hidden", !estado.partidoDisponible);
+        document.getElementById("sinPartidoDisponible")?.classList.toggle(
+            "hidden", jugador.energia < 40 || estado.partidoDisponible);
+        actualizarHistorial(estado.partidos);
+    } catch (error) {
+        console.warn("No se pudo actualizar el estado del jugador", error);
+    } finally {
+        estadoEnActualizacion = false;
+    }
+}
+
+function actualizarHistorial(partidos) {
+    const historial = document.getElementById("historialPartidos");
+    if (!historial) return;
+
+    const inicio = paginaPartidos * partidosPorPagina;
+    const partidosPagina = partidos.slice(inicio, inicio + partidosPorPagina);
+
+    historial.innerHTML = partidosPagina.map(partido => `
+        <div class="bg-white/5 border border-white/10 rounded-lg p-2 text-xs">
+            <div class="flex justify-between">
+                <span>${partido.fecha}</span>
+                <span class="text-yellow-400">${Number(partido.puntuacion ?? 0).toFixed(1)}</span>
+            </div>
+            <div class="flex gap-3 text-gray-300 mt-1">
+                <span>⚽ ${partido.goles}</span>
+                <span>🎯 ${partido.asistencias}</span>
+                <span>⏱ ${partido.minutos}</span>
+                <span>⭐ ${partido.xpGanada} XP</span>
+            </div>
+        </div>`).join("") || '<p class="text-xs text-gray-400">No hay partidos en esta página.</p>';
+}
+
+refrescarEstadoJugador();
+setInterval(refrescarEstadoJugador, 10000);
+
+function animarXP(xpInicial, xpFinal) {
+
+    const xpBar = document.getElementById("xpBar");
+    const xpText = document.getElementById("xpActual");
+
+    let current = xpInicial;
+
+    const interval = setInterval(() => {
+
+        current++;
+        const percent = calcularProgresoNivel(current);
+        xpText.innerText = Number(percent).toFixed(1) + "%";
+
+        xpBar.style.width = percent + "%";
+
+        if (current >= xpFinal) {
+            clearInterval(interval);
+        }
+
+    }, 10);
+}
+
+function actualizarBarras(jugador) {
+    document.getElementById("energiaBar").style.width = jugador.energia + "%";
+    document.getElementById("formaBar").style.width = jugador.forma + "%";
+
+    document.getElementById("energiaText").innerText = jugador.energia + "%";
+    document.getElementById("formaText").innerText = jugador.forma + "%";
+}
+
+function mostrarXpGanada(xp) {
+
+    const xpText = document.getElementById("xpGainText");
+
+    xpText.innerText = `+${xp} XP`;
+    xpText.classList.remove("hidden");
+
+    xpText.style.opacity = 1;
+    xpText.style.transform = "translateY(0px)";
+
+    setTimeout(() => {
+        xpText.style.opacity = 0;
+        xpText.style.transform = "translateY(-10px)";
+    }, 1000);
+
+    setTimeout(() => {
+        xpText.classList.add("hidden");
+    }, 1500);
+}
+
+function actualizarNivel(nivel, progreso) {
+
+    document.querySelector("#nivelTexto").innerText = "Lv " + nivel;
+
+    const barra = document.getElementById("xpBar");
+    if (barra) {
+        barra.style.width = progreso + "%";
+    }
+    const porcentaje = document.getElementById("xpActual");
+    if (porcentaje) {
+        porcentaje.innerText = Number(progreso).toFixed(1) + "%";
+    }
+}
+
+function calcularProgresoNivel(xp) {
+    const nivel = calcularNivel(xp);
+    const inicio = xpParaNivel(nivel);
+    const fin = xpParaNivel(nivel + 1);
+    return Math.min(100, Math.max(0, ((xp - inicio) / (fin - inicio)) * 100));
+}
+
+function calcularNivel(xp) {
+    let nivel = 1;
+    while (xp >= xpParaNivel(nivel + 1)) nivel++;
+    return nivel;
+}
+
+function xpParaNivel(nivel) {
+    return 75 * (nivel - 1) * nivel;
+}
+
+function mostrarLevelUp(nivel) {
+
+    const popup = document.getElementById("levelUpPopup");
+    const texto = document.getElementById("nuevoNivel");
+
+    texto.innerText = "Lv " + nivel;
+
+    popup.classList.remove("hidden");
+
+    // animación entrada
+    popup.style.opacity = 0;
+
+    setTimeout(() => {
+        popup.style.transition = "opacity 0.3s";
+        popup.style.opacity = 1;
+    }, 50);
+
+    // desaparecer
+    setTimeout(() => {
+        popup.style.opacity = 0;
+    }, 1000);
+
+    setTimeout(() => {
+        popup.classList.add("hidden");
+    }, 1300);
+}
+</script>
+
+<script>
+tailwind.config = {
+    theme: {
+        extend: {
+            fontFamily: {
+                orbitron: ['Orbitron', 'sans-serif'],
+            }
+        }
+    }
+}
+</script>
+
+</body>
+</html>

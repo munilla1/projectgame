@@ -109,3 +109,20 @@
     gap: 30px;
   }
 }
+
+.aviso-login {
+            background: rgba(255, 0, 0, 0.15);
+            border: 1px solid #ff4d4d;
+            color: #fff;
+            padding: 12px;
+            text-align: center;
+            margin: 15px auto;
+            width: 60%;
+            border-radius: 10px;
+            font-weight: bold;
+        }
+
+        .disabled-link {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }

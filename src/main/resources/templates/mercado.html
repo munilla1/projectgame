@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}" />
+	<meta name="_csrf_header" th:content="${_csrf.headerName}" />
+    <title>Destruction App</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-black text-white min-h-screen flex flex-col">
+
+<header class="bg-[#2c2c2c] text-white px-4 md:px-8 py-3">
+
+    <div class="flex items-center justify-between">
+
+        <!-- LOGO / MENU BUTTON -->
+        <div class="flex items-center gap-4">
+
+            <!-- HAMBURGUESA -->
+            <button onclick="toggleMenu()"
+                    class="md:hidden text-2xl text-gray-300">
+                ☰
+            </button>
+
+            <!-- NAV DESKTOP -->
+            <nav class="hidden md:block">
+                <ul class="flex gap-8">
+                    <li><a th:href="@{/pagPrincipalJuego}" class="text-gray-300 hover:text-[#f5b942] transition">Inicio</a></li>
+                    <li><a th:href="@{/mercado}" class="text-gray-300 hover:text-[#f5b942] transition">Mercado</a></li>
+                    <li><a th:href="@{/planes}" class="text-gray-300 hover:text-[#f5b942] transition">Planes</a></li>
+                    <li><a th:href="@{/mi-jugador}" class="text-gray-300 hover:text-[#f5b942] transition">Mi jugador</a></li>
+                    <li><a th:href="@{/perfil}" class="text-gray-300 hover:text-[#f5b942] transition">Perfil</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- USER -->
+        <div sec:authorize="isAuthenticated()">
+            <div class="flex items-center gap-3 bg-[#3a3a3a] px-3 py-2 rounded-xl">
+
+                <!-- INFO -->
+                <div class="flex flex-col text-xs md:text-sm leading-tight" th:if="${usuario != null}">
+
+                    <span class="font-bold text-[#f5b942]"
+                          th:text="${usuario.username}"></span>
+
+                    <!-- PLAN -->
+                    <span class="text-gray-300 text-[11px] md:text-xs">
+                        Plan:
+                        <span class="ml-1 px-2 py-[2px] rounded-lg text-[10px] md:text-xs font-semibold
+                                     bg-gray-500 text-white
+                                     [[${#strings.toLowerCase(usuario.tipoPlan.toString()) == 'normal'} ? 'bg-gray-300 text-black' : '']]
+                                     [[${#strings.toLowerCase(usuario.tipoPlan.toString()) == 'premium'} ? 'bg-yellow-400 text-black' : '']]"
+                              th:text="${usuario.tipoPlan}">
+                        </span>
+                    </span>
+
+                    <!-- TRIAL -->
+                    <span class="text-[#ffcc70] text-[10px] md:text-xs"
+                          th:if="${usuario.tipoPlan != null and usuario.tipoPlan.toString() == 'TRIAL'}">
+                        ⏳ <span th:text="${dias != null ? dias : 0}"></span> días
+                    </span>
+                </div>
+
+                <!-- BOTÓN -->
+                <form th:action="@{/logout}" method="POST">
+                    <button type="submit"
+                            class="bg-[#f5b942] hover:bg-[#ffcc70] text-black 
+                                   px-2 md:px-3 py-1 rounded-lg text-xs md:text-sm font-medium transition">
+                        Salir
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- OVERLAY (fondo oscuro blur) -->
+	<div id="overlay"
+	     onclick="toggleMenu()"
+	     class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-300">
+	</div>
+	
+	<!-- MENÚ LATERAL -->
+	<div id="mobileMenu"
+	     class="fixed top-0 left-0 h-full w-[75%] max-w-[280px]
+	            bg-[#2c2c2c] z-50
+	            transform -translate-x-full transition-transform duration-300
+	            flex flex-col p-6">
+	
+	    <!-- LINKS -->
+	    <ul class="flex flex-col gap-6 text-lg font-medium mt-10">
+	        <li><a onclick="toggleMenu()" th:href="@{/pagPrincipalJuego}" class="text-gray-300 hover:text-[#f5b942]">Inicio</a></li>
+	        <li><a onclick="toggleMenu()" th:href="@{/mercado}" class="text-gray-300 hover:text-[#f5b942]">Mercado</a></li>
+	        <li><a onclick="toggleMenu()" th:href="@{/planes}" class="text-gray-300 hover:text-[#f5b942]">Planes</a></li>
+	        <li><a onclick="toggleMenu()" th:href="@{/perfil}" class="text-gray-300 hover:text-[#f5b942]">Perfil</a></li>
+	    </ul>
+
+	</div>
+
+</header>
+
+<!-- VIDEO FONDO -->
+<video class="fixed top-0 left-0 w-full h-full object-cover -z-10 brightness-[0.3]" autoplay muted loop>
+    <source th:src="@{/imagenes/espacio.mp4}" type="video/mp4">
+</video>
+
+<div class="min-h-screen text-white p-6">
+
+    <!-- HEADER -->
+	<div class="flex justify-between items-center mb-6">
+	
+	    <h1 class="text-4xl font-extrabold tracking-wide text-white">
+	        🛒 Mercado
+	    </h1>
+	
+	    <!-- PANEL XP -->
+	    <div class="flex gap-4">
+	
+	        <!-- MONEDAS -->
+	        <div class="bg-gradient-to-br from-yellow-300 to-yellow-500 text-black px-5 py-3 rounded-2xl shadow-lg text-center min-w-[120px]">
+	            <div class="text-xs font-semibold uppercase tracking-wide opacity-80">
+	                Monedas
+	            </div>
+	            <div id="xpMoneda"
+	                 class="text-2xl font-extrabold"
+	                 th:text="${jugadorUsuario != null ? jugadorUsuario.xpMoneda : 0}">
+	            </div>
+	        </div>
+	
+            <!-- PORCENTAJE XP -->
+	        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white px-5 py-3 rounded-2xl shadow-lg text-center min-w-[120px]">
+	            <div class="text-xs font-semibold uppercase tracking-wide opacity-80">
+	                Nivel XP
+	            </div>
+                <div id="xpPercent"
+	                 class="text-2xl font-extrabold"
+                     th:text="|${#numbers.formatDecimal(xpPercent, 1, 1)}%|">
+	            </div>
+	        </div>
+	
+	    </div>
+	</div>
+	
+	<div id="mensaje"
+	     class="text-green-400 text-sm mb-6 text-center font-semibold">
+	</div>
+
+    <!-- GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-6">
+
+        <div th:each="j : ${mercado}"
+		     class="relative overflow-hidden rounded-2xl p-4 shadow-xl border border-yellow-400/20
+		            bg-gradient-to-b from-slate-800 to-black transition-all duration-300"
+		
+		     th:classappend="${j.fichado} ? ' opacity-40 grayscale pointer-events-none' : ' hover:scale-105 hover:shadow-yellow-400/30'">
+		
+		    <!-- OVERLAY YA FICHADO -->
+		    <div th:if="${j.fichado}"
+		         class="absolute inset-0 flex items-center justify-center z-10">
+		
+		        <!-- capa oscura -->
+		        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+		
+		        <!-- texto diagonal -->
+		        <span class="relative text-white text-2xl font-extrabold tracking-widest
+		                     rotate-[-25deg] border-2 border-white px-8 py-2 shadow-lg">
+		            YA FICHADO
+		        </span>
+		    </div>
+		
+		    <!-- FOTO -->
+		    <img th:src="${j.foto}"
+		         class="w-24 h-24 mx-auto rounded-full mb-3"/>
+		
+		    <!-- NOMBRE -->
+		    <h2 class="text-center font-bold text-lg"
+		        th:text="${j.nombre}"></h2>
+		
+		    <!-- EQUIPO -->
+		    <p class="text-center text-sm text-gray-400"
+		       th:text="${j.equipo}"></p>
+		
+		    <!-- MEDIA -->
+		    <div class="text-center mt-3">
+		        <span class="text-2xl font-bold text-yellow-400"
+		              th:text="${j.media}"></span>
+		    </div>
+
+                <div class="grid grid-cols-3 gap-2 mt-3 text-center text-xs text-gray-300">
+                    <span>⚽ <b th:text="${j.goles}"></b> goles</span>
+                    <span>🎯 <b th:text="${j.asistencias}"></b> asist.</span>
+                    <span>⏱ <b th:text="${j.minutos}"></b> min</span>
+                </div>
+		
+		    <!-- COSTE -->
+		    <div class="text-center mt-2 text-sm">
+                💰 <span th:text="${j.costeXp}"></span> monedas
+		    </div>
+		
+		    <!-- BOTÓN -->
+		    <div class="mt-4 text-center">
+		
+		        <button
+		            th:if="${!j.fichado}"
+		            th:disabled="${jugadorUsuario == null or jugadorUsuario.xpMoneda < j.costeXp}"
+                    th:classappend="${jugadorUsuario != null and jugadorUsuario.xpMoneda < j.costeXp} ? 'opacity-50 cursor-not-allowed' : ''"
+		            th:onclick="${jugadorUsuario != null and jugadorUsuario.xpMoneda >= j.costeXp} 
+							    ? 'fichar(' + ${j.id} + ')' 
+							    : null"
+		            class="bg-yellow-400 text-black px-4 py-2 rounded-xl font-bold">
+		            Fichar
+		        </button>
+		
+		    </div>
+		
+		</div>
+
+    </div>
+</div>
+
+<script>
+function fichar(id) {
+
+    const token = document.querySelector('meta[name="_csrf"]').content;
+    const header = document.querySelector('meta[name="_csrf_header"]').content;
+
+    fetch(`/api/mercado/fichar/${id}`, {
+        method: "POST",
+        headers: { [header]: token }
+    })
+    .then(res => {
+        if (!res.ok) {
+            return res.text().then(msg => { throw new Error(msg); });
+        }
+        return res.json();
+    })
+    .then(data => {
+
+        document.getElementById("xpMoneda").innerText = data.xpMoneda;
+
+        // 👤 mostrar jugador fichado
+        document.getElementById("mensaje").innerText =
+            `Fichado: ${data.jugador.nombre}`;
+
+        // 🔥 recargar para actualizar TODO
+        setTimeout(() => {
+            window.location.reload();
+        }, 800);
+    })
+    .catch(err => {
+        const msg = document.getElementById("mensaje");
+        msg.innerText = err.message;
+        msg.classList.remove("text-green-400");
+        msg.classList.add("text-red-400");
+    });
+}
+</script>
+
+
+<script>
+function toggleMenu() {
+    const menu = document.getElementById("mobileMenu");
+    const overlay = document.getElementById("overlay");
+
+    menu.classList.toggle("-translate-x-full");
+    overlay.classList.toggle("hidden");
+
+    // animación fade overlay
+    setTimeout(() => {
+        overlay.classList.toggle("opacity-0");
+    }, 10);
+}
+</script>
+
+</body>
+</html>

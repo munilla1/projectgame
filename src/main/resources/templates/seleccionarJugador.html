@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Selecciona tu jugador</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Fuentes -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- CSRF -->
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .font-exo {
+		    font-family: 'Exo 2', sans-serif;
+		}
+    </style>
+</head>
+
+<body class="min-h-screen bg-black text-white relative overflow-hidden">
+
+<!-- CONTENIDO -->
+<div class="relative z-10 px-6 py-10">
+
+    <!-- TÍTULO -->
+    <h2 class="font-exo text-center text-3xl md:text-4xl tracking-wider mb-10 text-yellow-400 drop-shadow-[0_0_8px_rgba(255,215,0,0.6)]">
+	    ⚽ Elige tu jugador inicial
+	</h2>
+
+    <!-- GRID -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+
+        <div th:each="j : ${jugadores}"
+             th:attr="data-id=${j.idExterno}"
+             onclick="seleccionar(this)"
+             class="card group relative cursor-pointer p-4 rounded-2xl
+                    bg-white/10 backdrop-blur-xl border border-white/20
+                    transition duration-300 hover:scale-105 hover:border-yellow-400 hover:shadow-[0_0_20px_rgba(255,215,0,0.6)]">
+
+            <!-- ⭐ Rating -->
+            <div class="absolute top-2 left-2 text-yellow-400 font-bold text-sm">
+                 <span th:text="${j.rating}"
+				      th:classappend="
+				        ${j.rating >= 80} ? 'text-green-400' :
+				        (${j.rating >= 70} ? 'text-yellow-400' : 'text-red-400')
+				      ">
+				</span>
+            </div>
+
+            <!-- Imagen -->
+            <img th:src="${j.foto != null} ? ${j.foto} : '/imagenes/default-player.png'"
+                 class="w-20 h-20 mx-auto rounded-full border border-white/20 mb-3">
+
+            <!-- Nombre -->
+            <div class="text-sm font-medium text-center"
+                 th:text="${j.nombre}">
+                Nombre
+            </div>
+
+            <!-- Equipo -->
+            <div class="text-xs text-gray-300 text-center"
+                 th:text="${j.equipo}">
+                Equipo
+            </div>
+
+            <!-- Posición -->
+            <div class="text-xs text-yellow-400 text-center mt-1"
+                 th:text="${j.posicion}">
+                Posición
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- LOADER -->
+    <div id="loader" class="hidden text-center mt-8 text-yellow-400">
+        ⏳ Seleccionando jugador...
+    </div>
+
+</div>
+
+<script>
+let seleccionActual = null;
+
+function seleccionar(card) {
+
+    const idJugador = card.getAttribute("data-id");
+
+    const tokenMeta = document.querySelector('meta[name="_csrf"]');
+    const headerMeta = document.querySelector('meta[name="_csrf_header"]');
+
+    if (!tokenMeta || !headerMeta) {
+        alert("Error CSRF: recarga la página");
+        return;
+    }
+
+    const token = tokenMeta.content;
+    const header = headerMeta.content;
+
+    // Quitar selección previa
+    if (seleccionActual) {
+        seleccionActual.classList.remove("border-2", "border-yellow-400", "shadow-[0_0_25px_gold]");
+    }
+
+    // Nueva selección
+    card.classList.add("border-2", "border-yellow-400", "shadow-[0_0_25px_gold]");
+    seleccionActual = card;
+
+    const loader = document.getElementById("loader");
+    loader.classList.remove("hidden");
+    loader.innerText = "⏳ Cargando...";
+
+    fetch("/api/jugador/seleccionar", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            [header]: token
+        },
+        body: JSON.stringify({ jugadorRealId: parseInt(idJugador) })
+    })
+    .then(res => {
+        if (!res.ok) {
+            if (res.status === 403) throw new Error("No autorizado (CSRF)");
+            throw new Error("Error servidor");
+        }
+        return true;
+    })
+    .then(() => {
+        loader.innerText = "✅ Jugador seleccionado";
+        setTimeout(() => {
+            window.location.href = "/pagPrincipalJuego";
+        }, 800);
+    })
+    .catch(() => {
+        loader.style.display = "none";
+        alert("Error al seleccionar jugador");
+    });
+}
+</script>
+
+</body>
+</html>
